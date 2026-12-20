@@ -78,13 +78,16 @@ echo "::group:: Installing trivy (${INPUT_TRIVY_VERSION}) ... https://github.com
     --location "${url}" \
     --output "${archive}"
 
-  ### TEST
-  echo "URL: ${url}"
-  echo "ARCHIVE: ${archive}"
-  ls 
-  ### TEST END
   if [[ "${os}" = "Windows" ]]; then
-    unzip "${archive}"
+    # unzip is not always available in Git Bash on GitHub-hosted Windows runners.
+    if command -v unzip >/dev/null 2>&1; then
+      unzip "${archive}"
+    elif command -v 7z >/dev/null 2>&1; then
+      7z x -y "${archive}"
+    else
+      powershell.exe -NoProfile -NonInteractive -Command \
+        "Expand-Archive -Force -Path '${archive}' -DestinationPath '.'"
+    fi
   else
     tar -xzf "${archive}"
   fi
